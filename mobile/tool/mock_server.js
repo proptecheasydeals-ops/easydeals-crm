@@ -76,6 +76,9 @@ const RPC={
  kpi:(a)=>DB.profiles.filter(p=>p.role!='admin').map((p,i)=>({uid:p.id,name:p.name,role:p.role,calls:120+i*10,connected:70,talk:9000,meet_calls:4,active_days:5,given:200,owned:300,untouched:40,touched:150,meet:12,att:8,deal:3,pending:4,overdue:1,ni:5,fu:9})),
  filt_values:()=>({loc:[...new Set(DB.leads.map(l=>l.locality))],bhk:[...new Set(DB.leads.map(l=>l.bhk))]}),
  low_lead_alerts:(a,u)=>[{property_id:'ED-4',project:'Trial Towers 4',bhk:'1 BHK',locality:'Hadapsar',kind:'half',from_d:day(-15),to_d:day(0),n:3,target:7}],
+ register_device:()=>'0123456789abcdef0123456789abcdef',
+ call_missed:()=>null,
+ caller_id:a=>{const l=DB.leads.filter(l=>l.phone==a.n);return l.length?{bucket:l[0].status=='Deal Closed'?'paid_owner':'owner_lead',items:l.map(l=>({title:l.name+' (owner)',detail:l.property+', '+l.status}))}:{bucket:'unknown',items:[]}},
  enq_counts:()=>{const m={};DB.buyer_leads.forEach(b=>{if(b.property_id)m[b.property_id]=(m[b.property_id]||0)+1});return Object.entries(m).map(([property_id,n])=>({property_id,n}))},
  prop_leads:a=>DB.buyer_leads.filter(b=>b.property_id==a.pid).map(({buyer_name,buyer_phone,lead_date,status})=>({buyer_name,buyer_phone,lead_date,status})),
  lookup_number:a=>DB.leads.filter(l=>l.phone==a.n||l.phone2==a.n).map(l=>({name:l.name,phone:l.phone,property:l.property,locality:l.locality,bhk:l.bhk,price:l.price,status:l.status,tc_name:(DB.profiles.find(p=>p.id==l.tc_id)||{}).name,fe_name:(DB.profiles.find(p=>p.id==l.fe_id)||{}).name,meeting_date:l.meeting_date,meeting_time:l.meeting_time})),
@@ -88,7 +91,7 @@ const b64=o=>Buffer.from(JSON.stringify(o)).toString('base64url');
 function session(uid,email){const exp=Math.floor(Date.now()/1e3)+3600;return {access_token:b64({alg:'HS256',typ:'JWT'})+'.'+b64({sub:uid,exp,role:'authenticated',email})+'.c2ln',token_type:'bearer',expires_in:3600,expires_at:exp,refresh_token:'r-'+uid+'-'+email,user:{id:uid,aud:'authenticated',role:'authenticated',email,app_metadata:{},user_metadata:{},created_at:ts(-99)}}}
 const MIME={'.html':'text/html','.js':'text/javascript','.wasm':'application/wasm','.json':'application/json','.png':'image/png','.jpg':'image/jpeg','.otf':'font/otf','.ttf':'font/ttf'};
 http.createServer((q,r)=>{let body='';q.on('data',d=>body+=d).on('end',()=>{
- const u=new URL(q.url,'http://x'),p=u.pathname,H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'*','Access-Control-Expose-Headers':'*'};
+ const u=new URL(q.url,'http://x'),p=u.pathname,H={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':q.headers['access-control-request-headers']||'*','Access-Control-Allow-Methods':'*','Access-Control-Expose-Headers':'*'};
  const send=(c,o,h={})=>{r.writeHead(c,{...H,'Content-Type':'application/json',...h});r.end(q.method=='HEAD'||o===undefined?'':JSON.stringify(o))};
  if(q.method=='OPTIONS')return send(200);
  try{
@@ -99,7 +102,7 @@ http.createServer((q,r)=>{let body='';q.on('data',d=>body+=d).on('end',()=>{
     const k=String(b.email).split('@')[0];if(!U[k]||b.password!='test')return send(400,{code:'invalid_credentials',error_code:'invalid_credentials',msg:'Invalid login credentials'});return send(200,session(U[k],b.email))}
    if(p.endsWith('/logout'))return send(204);return send(200,{})}
   if(p.startsWith('/rest/v1/')){
-   const uid=JSON.parse(Buffer.from((q.headers.authorization||'').split('.')[1]||'','base64url').toString()||'{}').sub;if(!uid)err('JWT missing',401);
+   const uid=JSON.parse(Buffer.from((q.headers.authorization||'').split('.')[1]||'','base64url').toString()||'{}').sub;if(!uid&&!/caller_id|call_missed/.test(q.url))err('JWT missing',401);
    if(FAIL&&q.method!='GET'&&q.method!='HEAD'&&!p.includes('/rpc/'))err(FAIL);
    const name=p.slice(9);
    if(name.startsWith('rpc/')){const f=RPC[name.slice(4)];const a=JSON.parse(body||'{}');LOG.push(['rpc',name.slice(4),a]);if(!f)err('no function '+name,404);const v=f(a,uid);return v==null?send(204):send(200,v)}

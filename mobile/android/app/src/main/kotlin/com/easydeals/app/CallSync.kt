@@ -20,7 +20,11 @@ object CallSync {
 
     @Synchronized
     fun run(ctx: Context, token: String, uid: String, url: String, key: String) {
-        registerPhone(ctx, token, uid, url, key)
+        try {
+            registerPhone(ctx, token, uid, url, key)
+        } catch (_: Exception) {
+            // Only the caller name needs this key: the call log is still sent, and the key is asked for again next time.
+        }
         val now = System.currentTimeMillis()
         if (byPhone.isEmpty() || leadsOf != uid || now - leadsAt > 600_000) loadLeads(token, uid, url, key)
 
