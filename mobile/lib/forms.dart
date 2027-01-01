@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'core.dart';
+import 'fx.dart';
 import 'native.dart';
 import 'ui.dart';
 
@@ -118,6 +119,7 @@ class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
     if (_saved) return;
     final k = stt;
     if (k == null) return toast('Select a status', err: true);
+    final closed = k == 'deal_closed' && l['status'] != k;
     final u = <String, dynamic>{'status': k};
     if (k == 'meeting_assigned') {
       if (fe == null || md == null || mt == null) return toast('Select the field executive, meeting date and time', err: true);
@@ -145,6 +147,7 @@ class _UpdateSheetState extends State<UpdateSheet> with WidgetsBindingObserver {
       }
     }
     toast('Saved');
+    if (closed) celebrate(navKey.currentState?.overlay, 'Deal closed');
     _close();
   }
 

@@ -66,7 +66,7 @@ class PropCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final ow = ph10(p['owner_phone']), ow2 = ph10(p['owner_phone2']), n = props.enq[p['id']] ?? 0, live = livePortals(p);
     return Box(
-        onTap: full ? null : () => push(context, PropPage(s(p['id']))),
+        onTap: full ? null : () => pushCard(context, PropPage(s(p['id']))),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(

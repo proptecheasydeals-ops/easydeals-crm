@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'core.dart';
+import 'fx.dart';
 import 'forms.dart';
 import 'leads.dart';
 import 'msgs.dart';
@@ -132,7 +133,7 @@ class BuyerCard extends StatelessWidget {
     final fu = s(b['next_fu']), late = bDue(b) && fu.compareTo(today()) < 0;
     final rm = (b['assignees'] as List? ?? []).map(pName).where(has).join(', ');
     return Box(
-        onTap: full ? null : () => push(context, BuyerPage(b)),
+        onTap: full ? null : () => pushCard(context, BuyerPage(b)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Text(has(b['buyer_name']) ? s(b['buyer_name']) : 'Buyer', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
@@ -214,6 +215,8 @@ class _BuyerSheetState extends State<BuyerSheet> {
       }
     }
     toast(msg, err: bad);
+    if (x != old && x == 'Deal Closed') celebrate(navKey.currentState?.overlay, 'Deal closed');
+    if (x != old && x == 'Site Visit Scheduled') celebrate(navKey.currentState?.overlay, 'Site visit booked');
     if (mounted) Navigator.pop(context);
     dataChanged();
   }

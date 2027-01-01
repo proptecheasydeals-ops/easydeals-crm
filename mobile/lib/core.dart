@@ -375,3 +375,15 @@ Future<void> waLog(String phone, String body) async {
     await sb.from('message_log').insert({'phone': ph10(phone), 'channel': 'wa', 'direction': 'out', 'body': body, 'by_id': me.id, 'source': 'template'});
   } catch (_) {}
 }
+
+/// Flat size in one clean form: "Its 2.5 bhk BHK" and "ITS 2.5 BHK" are both "2.5 BHK". Only for choices on screen, nothing is saved.
+String bhkName(String raw) {
+  final m = RegExp(r"^(?:it'?s\s+)?(\d+(?:\.\d+)?)\s*(\+?)\s*(bhk|rk)\b", caseSensitive: false).firstMatch(raw.trim().replaceAll('\u2019', "'"));
+  return m == null ? 'Other' : '${m[1]}${m[2]} ${m[3]!.toUpperCase()}';
+}
+
+/// Order of the choices: 1 RK, 1 BHK, 1.5 BHK ... Other.
+double bhkRank(String name) {
+  final n = double.tryParse(name.split(' ').first.replaceAll('+', ''));
+  return n == null ? 999 : n + (name.contains('+') ? .2 : 0) - (name.endsWith('RK') ? .1 : 0);
+}

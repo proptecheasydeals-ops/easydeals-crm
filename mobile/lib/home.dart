@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'buyers.dart';
 import 'core.dart';
+import 'fx.dart';
 import 'kpi.dart';
 import 'lists.dart';
 import 'native.dart';
@@ -36,7 +37,7 @@ class Hero1 extends StatelessWidget {
                         for (final x in nums)
                           Expanded(
                               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            FittedBox(fit: BoxFit.scaleDown, child: Text(x.$2, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700))),
+                            FittedBox(fit: BoxFit.scaleDown, child: CountText(x.$2, style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w700))),
                             Text(x.$1, style: const TextStyle(color: Color(0xFFDCE9F4), fontSize: 13)),
                           ]))
                       ]),
@@ -94,6 +95,7 @@ class _HomePageState extends State<HomePage> {
         if (me.canBuyers) _l(loadBuyers()).then((v) => d.buyers = v),
       ],
     ]);
+    countUpNow();
     return d;
   }
 
@@ -140,7 +142,7 @@ class _HomePageState extends State<HomePage> {
                   child: Row(children: [
                     statusPill(e.key),
                     const Spacer(),
-                    Text(d.counts.isEmpty ? '?' : inr(cnt[e.key] ?? 0), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    CountText(d.counts.isEmpty ? '?' : inr(cnt[e.key] ?? 0), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
                     const Icon(Icons.chevron_right, color: cMu),
                   ]))),
       ]),

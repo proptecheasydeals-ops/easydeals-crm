@@ -90,7 +90,9 @@ class _FilterSheetState extends State<FilterSheet> {
     super.dispose();
   }
 
-  Widget _multi<T>(String title, List<(T, String)> items, Set<T> sel) => items.isEmpty
+  String _plain(String x) => x.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+  Widget _multi<T>(String title, List<(T, String)> items, Set<T> sel, {Iterable<T> Function(T)? same}) => items.isEmpty
       ? const SizedBox()
       : Fld(
           title,
@@ -100,8 +102,32 @@ class _FilterSheetState extends State<FilterSheet> {
                   label: Text(x.$2),
                   selected: sel.contains(x.$1),
                   selectedColor: cPrSoft,
-                  onSelected: (on) => setState(() => on ? sel.add(x.$1) : sel.remove(x.$1)))
+                  onSelected: (on) => setState(() {
+                        final v = {x.$1, ...?same?.call(x.$1)};
+                        on ? sel.addAll(v) : sel.removeAll(v);
+                      }))
           ]));
+
+  /// The same flat size is written in many ways; one choice stands for all of them.
+  Widget _bhk() {
+    final g = <String, List<String>>{};
+    for (final x in _FiltVals.bhk) {
+      (g[bhkName(x)] ??= []).add(x);
+    }
+    final names = g.keys.toList()..sort((a, b) => bhkRank(a).compareTo(bhkRank(b)));
+    return names.isEmpty
+        ? const SizedBox()
+        : Fld(
+            'BHK',
+            Wrap(spacing: 7, children: [
+              for (final n in names)
+                FilterChip(
+                    label: Text(n),
+                    selected: g[n]!.any(f.bhk.contains),
+                    selectedColor: cPrSoft,
+                    onSelected: (on) => setState(() => on ? f.bhk.addAll(g[n]!) : f.bhk.removeAll(g[n]!)))
+            ]));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -109,7 +135,9 @@ class _FilterSheetState extends State<FilterSheet> {
     if (f.zn.isNotEmpty) locs = locs.where((x) => f.zn.contains(zones.areaOf(x)?['zone_id'])).toList();
     final all = locs.length;
     if (locQ.isNotEmpty) locs = locs.where((x) => x.toLowerCase().contains(locQ.toLowerCase())).toList();
-    locs = {...f.loc, ...locs.take(24)}.toList();
+    // "Karve Nagar" and "Karvenagar" are one choice.
+    final once = <String>{};
+    locs = [...f.loc, ...locs].where((x) => once.add(_plain(x))).take(24 + f.loc.length).toList();
     return SizedBox(
         height: MediaQuery.sizeOf(context).height * .85,
         child: Column(children: [
@@ -123,8 +151,8 @@ class _FilterSheetState extends State<FilterSheet> {
               Padding(
                   padding: const EdgeInsets.only(bottom: 8),
                   child: TextField(onChanged: (v) => setState(() => locQ = v.trim()), decoration: InputDecoration(hintText: 'Find an area ($all)', prefixIcon: const Icon(Icons.search)))),
-            _multi('Area', [for (final x in locs) (x, x)], f.loc),
-            _multi('BHK', [for (final x in _FiltVals.bhk) (x, x)], f.bhk),
+            _multi('Area', [for (final x in locs) (x, x)], f.loc, same: (x) => _FiltVals.loc.where((y) => _plain(y) == _plain(x))),
+            _bhk(),
             if (me.isAdmin) _multi('Telecaller', [for (final p in team('telecaller')) (s(p['id']), s(p['name']))], f.tc),
             if (me.isAdmin) _multi('Field executive', [for (final p in team('fe')) (s(p['id']), s(p['name']))], f.fe),
             Row(children: [
@@ -371,7 +399,7 @@ class LeadCard extends StatelessWidget {
     final who = joinDot([if (pName(l['tc_id']).isNotEmpty) 'TC: ${pName(l['tc_id'])}', if (pName(l['fe_id']).isNotEmpty) 'FE: ${pName(l['fe_id'])}']);
     final done = l['status'] == 'deal_closed';
     return Box(
-        onTap: full ? null : () => push(context, LeadPage(l)),
+        onTap: full ? null : () => pushCard(context, LeadPage(l)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Expanded(child: Text(has(l['name']) ? s(l['name']) : 'No name', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),

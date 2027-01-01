@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'buyers.dart';
 import 'core.dart';
 import 'forms.dart';
+import 'fx.dart';
 import 'home.dart';
 import 'kpi.dart';
 import 'leads.dart';
@@ -37,7 +38,7 @@ class EasyDealsApp extends StatelessWidget {
       theme: appTheme(),
       navigatorKey: navKey,
       // Very large phone text is limited so that buttons stay readable.
-      builder: (c, w) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: w!),
+      builder: (c, w) => MediaQuery.withClampedTextScaling(maxScaleFactor: 1.3, child: Splash(w!)),
       home: const Gate());
 }
 
@@ -97,16 +98,24 @@ class _GateState extends State<Gate> {
   Widget build(BuildContext context) {
     if (uid == null) return const LoginPage();
     if (ready) return Shell(key: ValueKey(uid));
+    // Same picture as the last frame of the opening animation, so nothing jumps.
+    if (error == null) {
+      return const Scaffold(
+          backgroundColor: cNavy,
+          body: Stack(children: [
+            Center(child: Brand()),
+            Align(alignment: Alignment(0, .4), child: CircularProgressIndicator(color: Colors.white)),
+          ]));
+    }
     return Scaffold(
-        backgroundColor: cPr,
+        backgroundColor: cNavy,
         body: Center(
             child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const _Logo(),
+                  const Brand(),
                   const SizedBox(height: 26),
-                  if (error == null) const CircularProgressIndicator(color: Colors.white),
-                  if (error != null) ...[
+                  ...[
                     ErrBox(error!, () => _user(sb.auth.currentUser, force: true)),
                     TextButton(onPressed: () => sb.auth.signOut(scope: SignOutScope.local), child: const Text('Log out', style: TextStyle(color: Colors.white))),
                   ],
@@ -230,7 +239,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   late final tabs = <_Tab>[
     _Tab('home', 'Home', 'EasyDeals', Icons.home_outlined, Icons.home, () => HomePage(_go)),
     if (me.isAdmin) ...[
-      _Tab('leads', 'Leads', 'Owner leads', Icons.call_outlined, Icons.call, () => LeadList(base: (q, f) => leadsQ(), withStatus: true), _addLead),
+      _Tab('leads', 'Leads', 'Leads', Icons.call_outlined, Icons.call, () => LeadList(base: (q, f) => leadsQ(), withStatus: true), _addLead),
       _Tab('buyers', 'Buyers', 'Buyers', Icons.groups_outlined, Icons.groups, () => const BuyersPage(),
           (c) => push(c, const BuyerForm())),
       _Tab('props', 'Properties', 'Properties', Icons.apartment_outlined, Icons.apartment, () => const PropsPage()),
@@ -345,7 +354,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           if (!did) _go('home');
         },
         child: Scaffold(
-            appBar: AppBar(title: Text(x.title), actions: [
+            appBar: AppBar(title: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(x.title)), actions: [
               if (x.add != null)
                 TextButton.icon(
                     style: TextButton.styleFrom(foregroundColor: Colors.white),
@@ -366,9 +375,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             body: IndexedStack(index: i, children: [for (var n = 0; n < tabs.length; n++) seen.contains(n) ? tabs[n].page() : const SizedBox()]),
             bottomNavigationBar: DecoratedBox(
                 decoration: const BoxDecoration(border: Border(top: BorderSide(color: cBd))),
-                child: NavigationBar(selectedIndex: i, onDestinationSelected: (n) => _go(tabs[n].k), destinations: [
+                // Large phone text would break the labels into two lines.
+                child: MediaQuery.withNoTextScaling(
+                    child: NavigationBar(selectedIndex: i, onDestinationSelected: (n) => _go(tabs[n].k), destinations: [
                   for (final x in tabs) NavigationDestination(icon: Icon(x.icon), selectedIcon: Icon(x.on), label: x.label),
-                ]))));
+                ])))));
   }
 
   Widget _drawer() {
@@ -387,7 +398,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     final own = me.isFe || me.isTc;
     return Drawer(
         backgroundColor: Colors.white,
-        child: ListView(padding: EdgeInsets.zero, children: [
+        child: ListView(padding: EdgeInsets.only(bottom: MediaQuery.viewPaddingOf(context).bottom), children: [
           Container(
               color: cPr,
               padding: EdgeInsets.fromLTRB(18, MediaQuery.paddingOf(context).top + 18, 18, 16),

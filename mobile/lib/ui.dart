@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'core.dart';
+import 'fx.dart';
 
 const cPr = Color(0xFF14609C), cPrSoft = Color(0xFFE8F1F9), cOrange = Color(0xFFFF6B00);
 const cBg = Color(0xFFF5F7F9), cTx = Color(0xFF17212B), cMu = Color(0xFF566472), cBd = Color(0xFFDFE4EA), cLine = Color(0xFFEDF0F3);
@@ -24,6 +26,7 @@ ThemeData appTheme() {
   return ThemeData(
     colorScheme: cs,
     scaffoldBackgroundColor: cBg,
+    pageTransitionsTheme: const PageTransitionsTheme(builders: {TargetPlatform.android: SlideIn()}),
     appBarTheme: const AppBarTheme(
       backgroundColor: cPr,
       foregroundColor: Colors.white,
@@ -180,13 +183,23 @@ Future<T?> sheet<T>(BuildContext c, Widget child) => showModalBottomSheet<T>(
   context: c,
   isScrollControlled: true,
   useSafeArea: true,
+  // Everything stays above the keyboard and above the phone's own Back, Home and Recent buttons.
   builder: (c) => Padding(
-    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(c).bottom),
-    child: child,
+    padding: EdgeInsets.only(bottom: max(MediaQuery.viewInsetsOf(c).bottom, MediaQuery.viewPaddingOf(c).bottom)),
+    child: MediaQuery.removePadding(context: c, removeBottom: true, child: child),
   ),
 );
 
-Future<T?> push<T>(BuildContext c, Widget w) => Navigator.of(c).push<T>(MaterialPageRoute(builder: (_) => w));
+/// Keeps a page above the phone's own Back, Home and Recent buttons.
+Widget _aboveNav(Widget w) => ColoredBox(
+  color: cBg,
+  child: SafeArea(top: false, left: false, right: false, child: w),
+);
+
+Future<T?> push<T>(BuildContext c, Widget w) => Navigator.of(c).push<T>(MaterialPageRoute(builder: (_) => _aboveNav(w)));
+
+/// Like [push], but the page grows out of the card whose context is given.
+Future<T?> pushCard<T>(BuildContext card, Widget w) => pushFrom<T>(card, _aboveNav(w));
 
 /// White box with a thin border.
 class Box extends StatelessWidget {
@@ -290,7 +303,7 @@ class NumRow extends StatelessWidget {
               ],
             ),
           ),
-          if (value != null) Text(value!, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
+          if (value != null) CountText(value!, style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w700)),
           if (onTap != null) const Icon(Icons.chevron_right, color: cMu),
         ],
       ),
@@ -354,28 +367,30 @@ class ErrBox extends StatelessWidget {
 class Loading extends StatelessWidget {
   const Loading({super.key});
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
-      for (var i = 0; i < 4; i++)
-        Box(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final w in [.45, .8, .6])
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: FractionallySizedBox(
-                    widthFactor: w,
-                    child: Container(
-                      height: 12,
-                      decoration: BoxDecoration(color: cLine, borderRadius: BorderRadius.circular(6)),
+  Widget build(BuildContext context) => Shimmer(
+    Column(
+      children: [
+        for (var i = 0; i < 4; i++)
+          Box(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final w in [.45, .8, .6])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: FractionallySizedBox(
+                      widthFactor: w,
+                      child: Container(
+                        height: 12,
+                        decoration: BoxDecoration(color: const Color(0xFFDDE3EA), borderRadius: BorderRadius.circular(6)),
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-    ],
+      ],
+    ),
   );
 }
 
